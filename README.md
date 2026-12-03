@@ -206,7 +206,7 @@ OpenAPI JSON: http://localhost:8080/v3/api-docs
 ### Criar pedido
 
 ```http
-POST /orders
+POST /v1/orders
 Content-Type: application/json
 ```
 
@@ -228,7 +228,7 @@ Exemplo de corpo:
 Exemplo com cURL:
 
 ```bash
-curl -i -X POST http://localhost:8080/orders \
+curl -i -X POST http://localhost:8080/v1/orders \
   -H "Content-Type: application/json" \
   -d '{"customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205","items":[{"sku":"SKU-1","quantity":2,"unitPrice":10.50}]}'
 ```
@@ -238,13 +238,13 @@ Uma criação bem-sucedida retorna HTTP `201 Created` e o cabeçalho `Location` 
 ### Buscar pedido por ID
 
 ```http
-GET /orders/{id}
+GET /v1/orders/{id}
 ```
 
 Exemplo:
 
 ```bash
-curl http://localhost:8080/orders/4ae6a669-6144-4c2a-8148-bf8b8ee77df7
+curl http://localhost:8080/v1/orders/4ae6a669-6144-4c2a-8148-bf8b8ee77df7
 ```
 
 ## Testes unitários
