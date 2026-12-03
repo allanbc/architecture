@@ -64,7 +64,7 @@ class OrderControllerTest {
         Orders mapped = order();
 
         // Configura um MockHttpServletRequest para simular uma requisição HTTP
-        var servletRequest = new MockHttpServletRequest("POST", "/orders");
+        var servletRequest = new MockHttpServletRequest("POST", "/v1/orders");
         servletRequest.setScheme("http");
         servletRequest.setServerName("localhost");
         servletRequest.setServerPort(8080);
@@ -78,7 +78,7 @@ class OrderControllerTest {
 
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertSame(mapped, response.getBody());
-        assertEquals("http://localhost:8080/orders/" + ORDER_ID, response.getHeaders().getLocation().toString());
+        assertEquals("http://localhost:8080/v1/orders/" + ORDER_ID, response.getHeaders().getLocation().toString());
         // Verifica se os métodos do mapper e do use case foram chamados corretamente
         verify(mapper).toDomain(request);
         verify(useCase).createOrder(mapped);

@@ -21,7 +21,7 @@ import br.com.treinamento.architecture.infrastructure.adapters.in.web.mapper.Ord
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("v1/orders")
+@RequestMapping("/v1/orders")
 public class OrderController {
     
     private static final Logger logger = getLogger(OrderController.class);

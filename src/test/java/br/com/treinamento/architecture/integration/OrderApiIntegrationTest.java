@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import br.com.treinamento.architecture.support.SpringPostgresIntegrationTest;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.flyway.enabled=true")
 @AutoConfigureMockMvc
 @TestMethodOrder(OrderAnnotation.class)
 @WithMockUser
@@ -53,7 +53,7 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
     @Test
     @Order(1)
     void shouldCreateAndPersistOrder() throws Exception {
-        createdOrderLocation = mockMvc.perform(post("/orders")
+        createdOrderLocation = mockMvc.perform(post("/v1/orders")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(validOrderJson()))
@@ -114,7 +114,7 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
     @MethodSource("invalidOrders")
     @Order(3)
     void shouldRejectInvalidOrders(String scenario, String payload, String field) throws Exception {
-        mockMvc.perform(post("/orders")
+        mockMvc.perform(post("/v1/orders")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
