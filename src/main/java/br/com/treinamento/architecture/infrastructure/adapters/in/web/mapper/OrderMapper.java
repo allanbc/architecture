@@ -16,7 +16,7 @@ import br.com.treinamento.architecture.infrastructure.adapters.in.web.dto.Reques
 public interface OrderMapper {
 
     @Mapping(target = "id", source = "orderId")
-    @Mapping(target = "custumerId", source = "request.customerId")
+    @Mapping(target = "customerId", source = "request.customerId")
     @Mapping(target = "status", expression = "java(OrderStatusEnum.CREATED)")
     @Mapping(target = "total", expression = "java(calculateTotal(request.items()))")
     @Mapping(target = "createdAt", expression = "java(Instant.now())")

@@ -6,9 +6,11 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 public record RequestOrderItem(
         @NotBlank(message = "SKU is required")
+        @Size(max = 255, message = "SKU must not exceed 255 characters")
         String sku,
         @NotNull(message = "Quantity is required")
         @Positive(message = "Quantity must be greater than zero")

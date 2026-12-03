@@ -14,15 +14,15 @@ import lombok.Getter;
 @Getter
 public class Orders {
     private UUID id;
-    private UUID custumerId;
+    private UUID customerId;
     private OrderStatusEnum status;
     private BigDecimal total;
     private Instant createdAt;
     private List<OrderItem> items;
     
-    public Orders(UUID id, UUID custumerId, OrderStatusEnum status, BigDecimal total, Instant createdAt, List<OrderItem> items) {
+    public Orders(UUID id, UUID customerId, OrderStatusEnum status, BigDecimal total, Instant createdAt, List<OrderItem> items) {
         
-        Objects.requireNonNull(custumerId, "custumerId não pode ser nulo");
+        Objects.requireNonNull(customerId, "customerId não pode ser nulo");
         Objects.requireNonNull(status, "status não pode ser nulo");
         Objects.requireNonNull(total, "total não pode ser nulo");
         if(total.signum() < 0) {
@@ -32,7 +32,7 @@ public class Orders {
         Objects.requireNonNull(items, "items não pode ser nulo");
 
         this.id = id;
-        this.custumerId = custumerId;
+        this.customerId = customerId;
         this.status = status;
         this.total = total;
         this.createdAt = createdAt;

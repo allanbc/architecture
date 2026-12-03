@@ -1,6 +1,6 @@
 CREATE TABLE orders (
     id UUID PRIMARY KEY,
-    custumer_id UUID NOT NULL,
+    customer_id UUID NOT NULL,
     status VARCHAR(20) NOT NULL,
     total NUMERIC(19, 2) NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
@@ -28,11 +28,11 @@ CREATE TABLE orders_items (
         CHECK (unit_price >= 0)
 );
 
-CREATE INDEX idx_orders_custumer_id
-    ON orders (custumer_id);
+CREATE INDEX idx_orders_customer_id
+    ON public.orders USING btree (customer_id);
 
 CREATE INDEX idx_orders_status
-    ON orders (status);
+    ON public.orders USING btree (status);
 
 CREATE INDEX idx_orders_items_order_id
-    ON orders_items (order_id);
+    ON public.orders_items USING btree (order_id);

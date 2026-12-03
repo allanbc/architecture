@@ -44,7 +44,7 @@ class OrderDatabasePropertyTest extends PostgresPropertyTestSupport {
 
             try (var connection = openConnection();
                 PreparedStatement insert = connection.prepareStatement("""
-                        INSERT INTO orders (id, custumer_id, status, total, created_at)
+                        INSERT INTO orders (id, customer_id, status, total, created_at)
                         VALUES (?, ?, 'CREATED', ?, CURRENT_TIMESTAMP)
                         """);
                 PreparedStatement select = connection.prepareStatement(

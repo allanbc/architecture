@@ -35,7 +35,7 @@ public class OrderEntity {
     private UUID id;
 
     @NotNull
-    private UUID custumerId;
+    private UUID customerId;
 
     @NotNull
     private String status;

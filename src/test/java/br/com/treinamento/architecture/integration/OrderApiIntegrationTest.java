@@ -32,118 +32,206 @@ import br.com.treinamento.architecture.support.SpringPostgresIntegrationTest;
 @WithMockUser
 class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+        @Autowired
+        private MockMvc mockMvc;
 
-    private static String createdOrderLocation;
-    
-    /**
-     * Testa a criação de um pedido e a persistência no banco de dados PostgreSQL.
-     *
-     * <p>Este teste realiza uma requisição POST para criar um pedido válido e
-     * verifica se o pedido foi criado com sucesso, retornando o status HTTP 201
-     * (Created) e o cabeçalho "Location" contendo a URL do recurso criado.</p>
-     *
-     * <p>Em seguida, realiza uma requisição GET para recuperar o pedido criado e
-     * verifica se os dados retornados correspondem aos esperados.</p>
-     *
-     * <p>O teste é executado em duas etapas, garantindo que a criação e a
-     * recuperação do pedido funcionem corretamente.</p>
-     */
-    @Test
-    @Order(1)
-    void shouldCreateAndPersistOrder() throws Exception {
-        createdOrderLocation = mockMvc.perform(post("/v1/orders")
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(validOrderJson()))
-                .andExpect(status().isCreated())
-                .andExpect(header().exists("Location"))
-                .andExpect(jsonPath("$.id").isNotEmpty())
-                .andExpect(jsonPath("$.custumerId").value("696b3724-e2aa-4494-9f3f-b5bf36c4c205"))
-                .andExpect(jsonPath("$.status").value("CREATED"))
-                .andExpect(jsonPath("$.total").value(21.0))
-                .andExpect(jsonPath("$.items", hasSize(1)))
-                .andReturn()
-                .getResponse()
-                .getHeader("Location");
-    }
+        private static String createdOrderLocation;
 
-    /**
-     * Testa a recuperação de um pedido previamente criado no banco de dados
-     * PostgreSQL.
-     *
-     * <p>Este teste realiza uma requisição GET para recuperar o pedido criado na
-     * etapa anterior e verifica se os dados retornados correspondem aos
-     * esperados.</p>
-     *
-     * <p>O teste é executado após a criação do pedido, garantindo que a
-     * recuperação funcione corretamente.</p>
-     */
-    @Test
-    @Order(2)
-    void shouldRetrieveOrderFromPostgres() throws Exception {
-        mockMvc.perform(get(createdOrderLocation))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.custumerId").value("696b3724-e2aa-4494-9f3f-b5bf36c4c205"))
-                .andExpect(jsonPath("$.items[0].sku").value("SKU-1"))
-                .andExpect(jsonPath("$.items[0].quantity").value(2));
-    }
+        /**
+         * Testa a criação de um pedido e a persistência no banco de dados PostgreSQL.
+         *
+         * <p>
+         * Este teste realiza uma requisição POST para criar um pedido válido e
+         * verifica se o pedido foi criado com sucesso, retornando o status HTTP 201
+         * (Created) e o cabeçalho "Location" contendo a URL do recurso criado.
+         * </p>
+         *
+         * <p>
+         * Em seguida, realiza uma requisição GET para recuperar o pedido criado e
+         * verifica se os dados retornados correspondem aos esperados.
+         * </p>
+         *
+         * <p>
+         * O teste é executado em duas etapas, garantindo que a criação e a
+         * recuperação do pedido funcionem corretamente.
+         * </p>
+         */
+        @Test
+        @Order(1)
+        void shouldCreateAndPersistOrder() throws Exception {
+                createdOrderLocation = mockMvc.perform(post("/v1/orders")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(validOrderJson()))
+                                .andExpect(status().isCreated())
+                                .andExpect(header().exists("Location"))
+                                .andExpect(jsonPath("$.id").isNotEmpty())
+                                .andExpect(jsonPath("$.customerId").value("696b3724-e2aa-4494-9f3f-b5bf36c4c205"))
+                                .andExpect(jsonPath("$.status").value("CREATED"))
+                                .andExpect(jsonPath("$.total").value(21.0))
+                                .andExpect(jsonPath("$.items", hasSize(1)))
+                                .andReturn()
+                                .getResponse()
+                                .getHeader("Location");
+        }
 
-    /**
-     * Testa a validação de pedidos inválidos.
-     *
-     * <p>Este teste utiliza o recurso de testes parametrizados do JUnit 5 para
-     * verificar diferentes cenários de pedidos inválidos. Para cada cenário,
-     * realiza uma requisição POST com um payload inválido e verifica se o
-     * status HTTP retornado é 400 (Bad Request) e se o campo específico que
-     * causou a falha de validação está presente na resposta.</p>
-     *
-     * <p>Os cenários testados incluem:</p>
-     * <ul>
-     *   <li>Cliente ausente</li>
-     *   <li>Lista de itens vazia</li>
-     *   <li>Quantidade inválida (menor ou igual a zero)</li>
-     * </ul>
-     *
-     * @param scenario Descrição do cenário de teste
-     * @param payload Payload JSON do pedido inválido
-     * @param field Campo específico que causou a falha de validação
-     */
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("invalidOrders")
-    @Order(3)
-    void shouldRejectInvalidOrders(String scenario, String payload, String field) throws Exception {
-        mockMvc.perform(post("/v1/orders")
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(payload))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$['fields']['" + field + "']").exists());
-    }
+        /**
+         * Testa a recuperação de um pedido previamente criado no banco de dados
+         * PostgreSQL.
+         *
+         * <p>
+         * Este teste realiza uma requisição GET para recuperar o pedido criado na
+         * etapa anterior e verifica se os dados retornados correspondem aos
+         * esperados.
+         * </p>
+         *
+         * <p>
+         * O teste é executado após a criação do pedido, garantindo que a
+         * recuperação funcione corretamente.
+         * </p>
+         */
+        @Test
+        @Order(2)
+        void shouldRetrieveOrderFromPostgres() throws Exception {
+                mockMvc.perform(get(createdOrderLocation))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.customerId").value("696b3724-e2aa-4494-9f3f-b5bf36c4c205"))
+                                .andExpect(jsonPath("$.items[0].sku").value("SKU-1"))
+                                .andExpect(jsonPath("$.items[0].quantity").value(2));
+        }
 
-    static Stream<Arguments> invalidOrders() {
-        return Stream.of(
-                Arguments.of("cliente ausente",
-                        """
-                        {"items":[{"sku":"SKU-1","quantity":2,"unitPrice":10.50}]}
-                        """, "customerId"),
-                Arguments.of("lista de itens vazia",
-                        """
-                        {"customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205","items":[]}
-                        """, "items"),
-                Arguments.of("quantidade inválida",
-                        """
-                        {"customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205","items":[{"sku":"SKU-1","quantity":0,"unitPrice":10.50}]}
-                        """, "items[0].quantity"));
-    }
+        /**
+         * Testa a validação de pedidos inválidos.
+         *
+         * <p>
+         * Este teste utiliza o recurso de testes parametrizados do JUnit 5 para
+         * verificar diferentes cenários de pedidos inválidos. Para cada cenário,
+         * realiza uma requisição POST com um payload inválido e verifica se o
+         * status HTTP retornado é 400 (Bad Request) e se o campo específico que
+         * causou a falha de validação está presente na resposta.
+         * </p>
+         *
+         * <p>
+         * Os cenários testados incluem:
+         * </p>
+         * <ul>
+         * <li>Cliente ausente</li>
+         * <li>Lista de itens vazia</li>
+         * <li>Quantidade inválida (menor ou igual a zero)</li>
+         * </ul>
+         *
+         * @param scenario Descrição do cenário de teste
+         * @param payload  Payload JSON do pedido inválido
+         * @param field    Campo específico que causou a falha de validação
+         */
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("invalidOrders")
+        @Order(3)
+        void shouldRejectInvalidOrders(String scenario, String payload, String field) throws Exception {
+                mockMvc.perform(post("/v1/orders")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(payload))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$['fields']['" + field + "']").exists());
+        }
 
-    private static String validOrderJson() {
-        return """
-                {
-                  "customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205",
-                  "items":[{"sku":"SKU-1","quantity":2,"unitPrice":10.50}]
-                }
-                """;
-    }
+        static Stream<Arguments> invalidOrders() {
+                return Stream.of(
+                                Arguments.of("cliente ausente",
+                                                """
+                                                                {"items":[{"sku":"SKU-1","quantity":2,"unitPrice":10.50}]}
+                                                                """,
+                                                "customerId"),
+                                Arguments.of("lista de itens vazia",
+                                                """
+                                                                {"customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205","items":[]}
+                                                                """,
+                                                "items"),
+                                Arguments.of("quantidade inválida",
+                                                """
+                                                                {"customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205","items":[{"sku":"SKU-1","quantity":0,"unitPrice":10.50}]}
+                                                                """,
+                                                "items[0].quantity"));
+        }
+
+        /**
+         * Verifica se um pedido com SKU de 255 caracteres
+         * pode ser criado e recuperado com sucesso.
+         */
+        @Test
+        @Order(4)
+        void shouldCreateOrderWhenSkuHas255Characters() throws Exception {
+                String sku = "X".repeat(255);
+
+                String location = mockMvc.perform(post("/v1/orders")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(orderJsonWithSku(sku)))
+                                .andExpect(status().isCreated())
+                                .andExpect(header().exists("Location"))
+                                .andExpect(jsonPath("$.id").isNotEmpty())
+                                .andExpect(jsonPath("$.customerId")
+                                                .value("696b3724-e2aa-4494-9f3f-b5bf36c4c205"))
+                                .andExpect(jsonPath("$.status").value("CREATED"))
+                                .andExpect(jsonPath("$.total").value(21.0))
+                                .andExpect(jsonPath("$.items", hasSize(1)))
+                                .andExpect(jsonPath("$.items[0].sku").value(sku))
+                                .andReturn()
+                                .getResponse()
+                                .getHeader("Location");
+
+                mockMvc.perform(get(location))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.customerId")
+                                                .value("696b3724-e2aa-4494-9f3f-b5bf36c4c205"))
+                                .andExpect(jsonPath("$.custumerId").doesNotExist())
+                                .andExpect(jsonPath("$.items[0].sku").value(sku))
+                                .andExpect(jsonPath("$.items[0].quantity").value(2))
+                                .andExpect(jsonPath("$.total").value(21.0));
+        }
+
+        /**
+         * Verifica se um pedido com SKU superior a 255 caracteres
+         * é rejeitado pela validação da API.
+         */
+        @Test
+        @Order(5)
+        void shouldRejectOrderWhenSkuExceeds255Characters() throws Exception {
+                String sku = "X".repeat(256);
+
+                mockMvc.perform(post("/v1/orders")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(orderJsonWithSku(sku)))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(jsonPath("$.errorCode").value("invalid_request"))
+                                .andExpect(jsonPath("$['fields']['items[0].sku']").exists())
+                                .andExpect(header().doesNotExist("Location"));
+        }
+
+        private static String validOrderJson() {
+                return """
+                                {
+                                  "customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205",
+                                  "items":[{"sku":"SKU-1","quantity":2,"unitPrice":10.50}]
+                                }
+                                """;
+        }
+
+        private static String orderJsonWithSku(String sku) {
+                return """
+                        {
+                        "customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205",
+                        "items":[
+                                {
+                                "sku":"%s",
+                                "quantity":2,
+                                "unitPrice":10.50
+                                }
+                        ]
+                        }
+                        """.formatted(sku);
+        }
 }

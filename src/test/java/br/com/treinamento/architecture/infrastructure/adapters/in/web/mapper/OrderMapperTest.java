@@ -42,7 +42,7 @@ class OrderMapperTest {
         var result = mapper.toDomain(request, ORDER_ID);
 
         assertEquals(ORDER_ID, result.getId());
-        assertEquals(CUSTOMER_ID, result.getCustumerId());
+        assertEquals(CUSTOMER_ID, result.getCustomerId());
         assertEquals(OrderStatusEnum.CREATED, result.getStatus());
         assertEquals(new BigDecimal("36.50"), result.getTotal());
         assertNotNull(result.getCreatedAt());
