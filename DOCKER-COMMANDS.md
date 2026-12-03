@@ -80,6 +80,10 @@ Outros exemplos de tags:
 docker build -t architecture-api:latest .
 docker build -t architecture-api:1.0.0 .
 ```
+### Construir o artefato executável localmente
+```powershell
+.\gradlew.bat clean bootJar
+```
 
 ## Execução completa pelo Compose
 
@@ -100,6 +104,16 @@ A API fica disponível em:
 ```text
 http://localhost:8080
 ```
+
+### Construir e subir banco e aplicaçao com imagem do build gerada no docker
+- Se não tiver criado a imagem da aplicação no docker, antes execute:
+```powershell
+  docker build -t architecture-api:dev .
+```
+Depois execute:
+  ```powershell
+  $env:APP_IMAGE_TAG = "dev"; docker compose up -d
+  ```
 
 ### Subir sem reconstruir a imagem
 
