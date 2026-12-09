@@ -124,16 +124,24 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
          * @param payload  Payload JSON do pedido inválido
          * @param field    Campo específico que causou a falha de validação
          */
+
         @ParameterizedTest(name = "{0}")
         @MethodSource("invalidOrders")
         @Order(3)
-        void shouldRejectInvalidOrders(String scenario, String payload, String field) throws Exception {
+        void shouldRejectInvalidOrders(
+                        String scenario,
+                        String payload,
+                        String field) throws Exception {
+
                 mockMvc.perform(post("/v1/orders")
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(payload))
                                 .andExpect(status().isBadRequest())
-                                .andExpect(jsonPath("$['fields']['" + field + "']").exists());
+                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(jsonPath("$.errorCode").value("invalid_request"))
+                                .andExpect(jsonPath("$['fields']['" + field + "']").exists())
+                                .andExpect(header().doesNotExist("Location"));
         }
 
         static Stream<Arguments> invalidOrders() {
@@ -143,16 +151,48 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
                                                                 {"items":[{"sku":"SKU-1","quantity":2,"unitPrice":10.50}]}
                                                                 """,
                                                 "customerId"),
+
                                 Arguments.of("lista de itens vazia",
                                                 """
                                                                 {"customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205","items":[]}
                                                                 """,
                                                 "items"),
+
                                 Arguments.of("quantidade inválida",
                                                 """
                                                                 {"customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205","items":[{"sku":"SKU-1","quantity":0,"unitPrice":10.50}]}
                                                                 """,
-                                                "items[0].quantity"));
+                                                "items[0].quantity"),
+
+                                Arguments.of("lista de itens nula",
+                                                """
+                                                                {"customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205","items":null}
+                                                                """,
+                                                "items"),
+
+                                Arguments.of("lista de itens ausente",
+                                                """
+                                                                {"customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205"}
+                                                                """,
+                                                "items"),
+
+                                Arguments.of("elemento nulo na lista",
+                                                """
+                                                                {"customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205","items":[null]}
+                                                                """,
+                                                "items[0]"),
+
+                                Arguments.of("elementos válidos e nulos na lista",
+                                                """
+                                                                {
+                                                                    "customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205",
+                                                                    "items":[
+                                                                        {"sku":"SKU-1","quantity":2,"unitPrice":10.50},
+                                                                        null
+                                                                    ]
+                                                                }
+                                                                """,
+                                                "items[1]"));
         }
 
         /**
@@ -222,16 +262,16 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
 
         private static String orderJsonWithSku(String sku) {
                 return """
-                        {
-                        "customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205",
-                        "items":[
                                 {
-                                "sku":"%s",
-                                "quantity":2,
-                                "unitPrice":10.50
+                                "customerId":"696b3724-e2aa-4494-9f3f-b5bf36c4c205",
+                                "items":[
+                                        {
+                                        "sku":"%s",
+                                        "quantity":2,
+                                        "unitPrice":10.50
+                                        }
+                                ]
                                 }
-                        ]
-                        }
-                        """.formatted(sku);
+                                """.formatted(sku);
         }
 }

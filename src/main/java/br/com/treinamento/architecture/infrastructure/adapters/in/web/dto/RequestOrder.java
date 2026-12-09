@@ -12,9 +12,8 @@ public record RequestOrder(
         @NotNull(message = "Customer ID is required")
         UUID customerId,
         
-        @Valid
         @NotEmpty(message = "Order must contain at least one item")
-        List<RequestOrderItem> items) {
+        List<@NotNull(message = "Order item must not be null") @Valid RequestOrderItem> items) {
 
         public RequestOrder(
                 
