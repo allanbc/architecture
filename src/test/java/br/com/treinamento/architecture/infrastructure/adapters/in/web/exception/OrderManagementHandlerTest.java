@@ -2,6 +2,7 @@ package br.com.treinamento.architecture.infrastructure.adapters.in.web.exception
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 
+import br.com.treinamento.architecture.core.application.order.exception.OrderNotFoundException;
 import br.com.treinamento.architecture.core.domain.exception.SkuEmptyException;
 
 @TestMethodOrder(OrderAnnotation.class)
@@ -30,7 +32,7 @@ class OrderManagementHandlerTest {
     @Order(1)
     @DisplayName("deve converter exceção de domínio em resposta 400")
     void shouldHandleDomainException() {
-        var response = handler.handleOrderManagementException(new SkuEmptyException());
+        var response = handler.handleDomainException(new SkuEmptyException());
         var body = response.getBody();
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
@@ -54,4 +56,24 @@ class OrderManagementHandlerTest {
         assertEquals("unexpected", body.message());
         assertNull(body.fields());
     }
+
+    @Test
+    @Order(3)
+    @DisplayName("deve converter pedido inexistente em resposta 404")
+    void shouldHandleOrderNotFoundException() {
+
+        var response = handler.handleOrderNotFoundException(
+                new OrderNotFoundException());
+
+        var body = response.getBody();
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertEquals(MediaType.APPLICATION_JSON,
+                response.getHeaders().getContentType());
+        assertEquals(404, body.httpStatusCode());
+        assertEquals("order_not_found", body.errorCode());
+        assertEquals("Order not found", body.message());
+        assertTrue(body.fields().isEmpty());
+    }
+
 }

@@ -18,6 +18,8 @@ import org.junit.jupiter.params.provider.ArgumentsProvider;
 import org.junit.jupiter.params.provider.ArgumentsSource;
 import org.junit.jupiter.params.support.ParameterDeclarations;
 
+import br.com.treinamento.architecture.core.shared.exception.OrderManagementException;
+
 @TestMethodOrder(OrderAnnotation.class)
 @DisplayName("Exceções de domínio - testes unitários")
 class OrderManagementExceptionTest {

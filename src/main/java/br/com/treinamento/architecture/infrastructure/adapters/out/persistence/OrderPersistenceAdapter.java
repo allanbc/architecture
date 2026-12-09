@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
+import br.com.treinamento.architecture.core.application.order.exception.OrderNotFoundException;
 import br.com.treinamento.architecture.core.application.order.ports.out.OrderRepository;
 import br.com.treinamento.architecture.core.domain.order.Orders;
 import br.com.treinamento.architecture.infrastructure.adapters.out.persistence.mapper.OrdersPersistenceMapper;
@@ -24,7 +25,7 @@ public class OrderPersistenceAdapter implements OrderRepository {
     @Override
     public Orders getOrderById(UUID orderId) {
         return orderPersistenceMapper.toDomain(orderJpaRepository.findById(orderId)
-            .orElseThrow(() -> new IllegalArgumentException("Order not found")));
+            .orElseThrow(OrderNotFoundException::new));
     }
     
 }

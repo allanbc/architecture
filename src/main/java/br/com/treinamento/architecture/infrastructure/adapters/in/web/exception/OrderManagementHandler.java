@@ -1,6 +1,5 @@
 package br.com.treinamento.architecture.infrastructure.adapters.in.web.exception;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -12,45 +11,47 @@ import org.springframework.web.bind.support.WebExchangeBindException;
 
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 
-import br.com.treinamento.architecture.core.domain.exception.OrderManagementException;
+import br.com.treinamento.architecture.core.application.order.exception.OrderNotFoundException;
+import br.com.treinamento.architecture.core.domain.exception.DomainException;
 import jakarta.validation.ConstraintViolationException;
 
 import org.slf4j.Logger;
 import static org.slf4j.LoggerFactory.getLogger;
 
 import java.util.HashMap;
+import java.util.Map;
 
 @RestControllerAdvice
 public class OrderManagementHandler {
-    private static final Logger logger = getLogger(OrderManagementHandler.class);
-    
-    @Autowired
-    private final HandleValidationRetrieveFields retrieveFields;
-    
-    @Autowired
-    private final HandleInvalidFormatRetrieveFields invalidFormatRetrieveFields;
+	private static final Logger logger = getLogger(OrderManagementHandler.class);
 
-    public OrderManagementHandler(HandleValidationRetrieveFields retrieveFields, HandleInvalidFormatRetrieveFields invalidFormatRetrieveFields) {
-        this.retrieveFields = retrieveFields;
-        this.invalidFormatRetrieveFields = invalidFormatRetrieveFields;
-    }
+	private final HandleValidationRetrieveFields retrieveFields;
 
-    @ExceptionHandler(OrderManagementException.class)
-    public ResponseEntity<ErrorResponse> handleOrderManagementException(OrderManagementException ex) {
-        logger.error("OrderManagementException: {}", ex.getMessage(), ex);
-		HttpStatus status = HttpStatus.BAD_REQUEST;
-		return ResponseEntity.status(status)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(ErrorResponse.builder()
-				.httpStatusCode(status.value())
-                        .errorCode(ex.getErrorCode())
-                        .message(ex.getErrorDescription())
-                        .fields(ex.getFields())
-                        .build());
-    }
+	private final HandleInvalidFormatRetrieveFields invalidFormatRetrieveFields;
 
-    /**
-	 * Handler para erros de deserialização do jackson. Trata enums com valores errados.
+	public OrderManagementHandler(HandleValidationRetrieveFields retrieveFields,
+			HandleInvalidFormatRetrieveFields invalidFormatRetrieveFields) {
+		this.retrieveFields = retrieveFields;
+		this.invalidFormatRetrieveFields = invalidFormatRetrieveFields;
+	}
+
+	@ExceptionHandler(DomainException.class)
+	public ResponseEntity<ErrorResponse> handleDomainException(
+			DomainException exception) {
+
+		logger.error("DomainException: {}",
+				exception.getMessage(), exception);
+
+		return buildErrorResponse(
+				HttpStatus.BAD_REQUEST,
+				exception.getErrorCode(),
+				exception.getErrorDescription(),
+				exception.getFields());
+	}
+
+	/**
+	 * Handler para erros de deserialização do jackson. Trata enums com valores
+	 * errados.
 	 *
 	 * @param exception a exceção
 	 * @return response
@@ -66,14 +67,14 @@ public class OrderManagementHandler {
 		return ResponseEntity.badRequest()
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(ErrorResponse.builder()
-					.httpStatusCode(HttpStatus.BAD_REQUEST.value())
-					.errorCode("invalid_request")
-					.message(String.format("Campos inválidos: %s", fieldsMessage))
-					.fields(fields)
-					.build());
+						.httpStatusCode(HttpStatus.BAD_REQUEST.value())
+						.errorCode("invalid_request")
+						.message(String.format("Campos inválidos: %s", fieldsMessage))
+						.fields(fields)
+						.build());
 	}
 
-	@ExceptionHandler({BindException.class, WebExchangeBindException.class, ConstraintViolationException.class})
+	@ExceptionHandler({ BindException.class, WebExchangeBindException.class, ConstraintViolationException.class })
 	public ResponseEntity<ErrorResponse> handleValidationException(Throwable exception) {
 		var fields = new HashMap<String, String>();
 
@@ -84,11 +85,22 @@ public class OrderManagementHandler {
 		return ResponseEntity.badRequest()
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(ErrorResponse.builder()
-					.httpStatusCode(HttpStatus.BAD_REQUEST.value())
-					.errorCode("invalid_request")
-					.message(String.format("Campos inválidos: %s", fieldsMessage))
-					.fields(fields)
-					.build());
+						.httpStatusCode(HttpStatus.BAD_REQUEST.value())
+						.errorCode("invalid_request")
+						.message(String.format("Campos inválidos: %s", fieldsMessage))
+						.fields(fields)
+						.build());
+	}
+
+	@ExceptionHandler(OrderNotFoundException.class)
+	public ResponseEntity<ErrorResponse> handleOrderNotFoundException(
+			OrderNotFoundException exception) {
+
+		return buildErrorResponse(
+				HttpStatus.NOT_FOUND,
+				exception.getErrorCode(),
+				exception.getErrorDescription(),
+				exception.getFields());
 	}
 
 	@ExceptionHandler(RuntimeException.class)
@@ -103,32 +115,30 @@ public class OrderManagementHandler {
 						.build());
 	}
 
-	private <T> void messageLog (T exception) {
+	private <T> void messageLog(T exception) {
 		if (logger.isWarnEnabled()) {
 			logger.warn("Ocorreu a seguinte exceção: {}", exception.toString());
 		}
 	}
-    
+
 	@ExceptionHandler(HttpMessageNotReadableException.class)
-	public ResponseEntity<ErrorResponse> handleInvalidPayload (HttpMessageNotReadableException exception) {
-		
+	public ResponseEntity<ErrorResponse> handleInvalidPayload(HttpMessageNotReadableException exception) {
+
 		var fields = new HashMap<String, String>();
 
-		if(exception.getCause() instanceof InvalidFormatException invalidFormat) {
-			String fieldsMessage = 
-			invalidFormatRetrieveFields.returnFieldsHandleInvalid(
-				invalidFormat, fields);
-		
-		
-		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-				.contentType(MediaType.APPLICATION_JSON)
-				.body(ErrorResponse.builder()
-						.httpStatusCode(HttpStatus.BAD_REQUEST.value())
-						.errorCode("invalid_payload")
-						.message("Payload inválido: " + fieldsMessage)
-						.fields(fields)
-						.build());
-        }
+		if (exception.getCause() instanceof InvalidFormatException invalidFormat) {
+			String fieldsMessage = invalidFormatRetrieveFields.returnFieldsHandleInvalid(
+					invalidFormat, fields);
+
+			return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+					.contentType(MediaType.APPLICATION_JSON)
+					.body(ErrorResponse.builder()
+							.httpStatusCode(HttpStatus.BAD_REQUEST.value())
+							.errorCode("invalid_payload")
+							.message("Payload inválido: " + fieldsMessage)
+							.fields(fields)
+							.build());
+		}
 
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
 				.contentType(MediaType.APPLICATION_JSON)
@@ -138,5 +148,22 @@ public class OrderManagementHandler {
 						.message("O corpo da requisição é inválido ou está malformado")
 						.fields(fields)
 						.build());
-    }
+	}
+
+	private ResponseEntity<ErrorResponse> buildErrorResponse(
+			HttpStatus status,
+			String errorCode,
+			String message,
+			Map<String, String> fields) {
+
+		return ResponseEntity.status(status)
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(ErrorResponse.builder()
+						.httpStatusCode(status.value())
+						.errorCode(errorCode)
+						.message(message)
+						.fields(fields)
+						.build());
+	}
+
 }

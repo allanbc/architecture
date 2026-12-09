@@ -1,4 +1,4 @@
-package br.com.treinamento.architecture.core.domain.exception;
+package br.com.treinamento.architecture.core.shared.exception;
 
 import java.util.Map;
 

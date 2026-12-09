@@ -251,6 +251,26 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
                                 .andExpect(header().doesNotExist("Location"));
         }
 
+        /**
+         * Verifica se a consulta de um pedido inexistente
+         * retorna HTTP 404 em vez de HTTP 500.
+         */
+        @Test
+        @Order(6)
+        void shouldReturnNotFoundWhenOrderDoesNotExist() throws Exception {
+
+                mockMvc.perform(get(
+                                "/v1/orders/{orderId}",
+                                "00000000-0000-0000-0000-000000000000"))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.httpStatusCode").value(404))
+                                .andExpect(jsonPath("$.errorCode").value("order_not_found"))
+                                .andExpect(jsonPath("$.message").value("Order not found"))
+                                .andExpect(header().doesNotExist("Location"))
+                                .andExpect(jsonPath("$.fields").isMap())
+                                .andExpect(jsonPath("$.fields").isEmpty());
+        }
+
         private static String validOrderJson() {
                 return """
                                 {
