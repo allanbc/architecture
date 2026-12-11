@@ -28,6 +28,21 @@ import br.com.treinamento.architecture.core.domain.order.Orders;
 import br.com.treinamento.architecture.infrastructure.adapters.in.web.controller.OrderController;
 import br.com.treinamento.architecture.infrastructure.adapters.in.web.mapper.OrderMapper;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import br.com.treinamento.architecture.infrastructure.adapters.in.web.exception.OrderManagementHandler;
+import br.com.treinamento.architecture.infrastructure.adapters.in.web.exception.HandleValidationRetrieveFields;
+import br.com.treinamento.architecture.infrastructure.adapters.in.web.exception.HandleInvalidFormatRetrieveFields;
+
 @ExtendWith(MockitoExtension.class)
 @TestMethodOrder(OrderAnnotation.class)
 @DisplayName("OrderController - testes unitários")
@@ -35,6 +50,13 @@ class OrderControllerTest {
 
     @Mock private OrderUseCase useCase;
     @Mock private OrderMapper mapper;
+
+    @Mock
+    private HandleValidationRetrieveFields retrieveFields;
+
+    @Mock
+    private HandleInvalidFormatRetrieveFields invalidFormatRetrieveFields;
+
     private OrderController controller;
 
     /**
@@ -98,6 +120,47 @@ class OrderControllerTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertSame(expected, response.getBody());
+        verify(useCase).getOrderById(ORDER_ID);
+    }
+
+    @Test
+    @Order(3)
+    @DisplayName("deve retornar HTTP 500 sem expor informações internas")
+    void shouldReturnSafeInternalServerError() throws Exception {
+
+        var internalMessage =
+                "SQL error on table orders: column customer_id";
+
+        var exception = new RuntimeException(internalMessage);
+
+        when(useCase.getOrderById(ORDER_ID))
+                .thenThrow(exception);
+
+        var handler = new OrderManagementHandler(
+                retrieveFields,
+                invalidFormatRetrieveFields);
+
+        var mockMvc = MockMvcBuilders
+                .standaloneSetup(controller)
+                .setControllerAdvice(handler)
+                .build();
+
+        mockMvc.perform(get("/v1/orders/{orderId}", ORDER_ID)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.httpStatusCode").value(500))
+                .andExpect(jsonPath("$.errorCode")
+                        .value("internal_server_error"))
+                .andExpect(jsonPath("$.message")
+                        .value("An unexpected error occurred"))
+                .andExpect(content().string(
+                        not(containsString(internalMessage))))
+                .andExpect(content().string(
+                        not(containsString("customer_id"))))
+                .andExpect(header().doesNotExist("Location"));
+
         verify(useCase).getOrderById(ORDER_ID);
     }
 }

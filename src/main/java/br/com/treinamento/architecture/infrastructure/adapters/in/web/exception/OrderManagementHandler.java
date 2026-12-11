@@ -104,15 +104,16 @@ public class OrderManagementHandler {
 	}
 
 	@ExceptionHandler(RuntimeException.class)
-	public ResponseEntity<ErrorResponse> handleRuntimeException(RuntimeException exception) {
-		messageLog(exception);
-		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-				.contentType(MediaType.APPLICATION_JSON)
-				.body(ErrorResponse.builder()
-						.httpStatusCode(HttpStatus.INTERNAL_SERVER_ERROR.value())
-						.errorCode("internal_server_error")
-						.message(exception.getMessage())
-						.build());
+	public ResponseEntity<ErrorResponse> handleRuntimeException(
+			RuntimeException exception) {
+
+		logger.error("An unexpected error occurred", exception);
+
+		return buildErrorResponse(
+				HttpStatus.INTERNAL_SERVER_ERROR,
+				"internal_server_error",
+				"An unexpected error occurred",
+				null);
 	}
 
 	private <T> void messageLog(T exception) {
