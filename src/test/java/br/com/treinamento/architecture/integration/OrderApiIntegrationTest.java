@@ -294,4 +294,138 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
                                 }
                                 """.formatted(sku);
         }
+
+        @Test
+        @Order(7)
+        void shouldRejectInvalidCustomerIdFormat() throws Exception {
+
+                String payload = """
+                                {
+                                    "customerId": "invalid-uuid",
+                                    "items": [
+                                        {
+                                            "sku": "SKU-001",
+                                            "quantity": 2,
+                                            "unitPrice": 10.50
+                                        }
+                                    ]
+                                }
+                                """;
+
+                mockMvc.perform(post("/v1/orders")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(payload))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(jsonPath("$.errorCode").value("invalid_payload"))
+                                .andExpect(jsonPath("$.message")
+                                                .value("Payload inválido: customerId"))
+                                .andExpect(jsonPath("$.fields.customerId")
+                                                .value("Valor inválido. Esperado um UUID."))
+                                .andExpect(header().doesNotExist("Location"));
+        }
+
+        @Test
+        @Order(8)
+        void shouldRejectInvalidQuantityFormat() throws Exception {
+
+                String payload = """
+                                {
+                                    "customerId": "659bcaa1-847e-43b1-9351-15712b91fb37",
+                                    "items": [
+                                        {
+                                            "sku": "SKU-001",
+                                            "quantity": "invalid",
+                                            "unitPrice": 10.50
+                                        }
+                                    ]
+                                }
+                                """;
+
+                mockMvc.perform(post("/v1/orders")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(payload))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(jsonPath("$.errorCode").value("invalid_payload"))
+                                .andExpect(jsonPath("$.message")
+                                                .value("Payload inválido: items[0].quantity"))
+                                .andExpect(jsonPath("$.fields['items[0].quantity']")
+                                                .value("Valor inválido. Esperado um número inteiro."))
+                                .andExpect(jsonPath("$.fields.length()").value(1))
+                                .andExpect(header().doesNotExist("Location"));
+        }
+
+        @Test
+        @Order(9)
+        void shouldRejectInvalidUnitPriceFormat() throws Exception {
+
+                String payload = """
+                                {
+                                    "customerId": "659bcaa1-847e-43b1-9351-15712b91fb37",
+                                    "items": [
+                                        {
+                                            "sku": "SKU-001",
+                                            "quantity": 2,
+                                            "unitPrice": "invalid"
+                                        }
+                                    ]
+                                }
+                                """;
+
+                mockMvc.perform(post("/v1/orders")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(payload))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(jsonPath("$.errorCode").value("invalid_payload"))
+                                .andExpect(jsonPath("$.message")
+                                                .value("Payload inválido: items[0].unitPrice"))
+                                .andExpect(jsonPath("$.fields['items[0].unitPrice']")
+                                                .value("Valor inválido. Esperado um número decimal."))
+                                .andExpect(jsonPath("$.fields.length()").value(1))
+                                .andExpect(header().doesNotExist("Location"));
+        }
+
+        @Test
+        @Order(10)
+        void shouldRejectMalformedJson() throws Exception {
+
+                String payload = """
+                                {
+                                    "customerId":
+                                """;
+
+                mockMvc.perform(post("/v1/orders")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(payload))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(jsonPath("$.errorCode").value("invalid_payload"))
+                                .andExpect(jsonPath("$.message")
+                                                .value("O corpo da requisição é inválido ou está malformado"))
+                                .andExpect(jsonPath("$.fields").isEmpty())
+                                .andExpect(header().doesNotExist("Location"));
+        }
+
+        @Test
+        @Order(11)
+        void shouldRejectInvalidOrderIdFormat() throws Exception {
+
+                mockMvc.perform(get("/v1/orders/{orderId}", "invalid-uuid")
+                                .accept(MediaType.APPLICATION_JSON))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(jsonPath("$.errorCode").value("invalid_request"))
+                                .andExpect(jsonPath("$.message")
+                                        .value("Campos inválidos: id"))
+                                .andExpect(jsonPath("$.fields.id")
+                                        .value("Valor inválido. Esperado um UUID."))
+                                .andExpect(jsonPath("$.fields.length()").value(1))
+                                .andExpect(header().doesNotExist("Location"));
+        }
 }

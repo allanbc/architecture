@@ -9,11 +9,13 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.support.WebExchangeBindException;
 
-import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.exc.InvalidFormatException;
 
 import br.com.treinamento.architecture.core.application.order.exception.OrderNotFoundException;
 import br.com.treinamento.architecture.core.domain.exception.DomainException;
 import jakarta.validation.ConstraintViolationException;
+
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import org.slf4j.Logger;
 import static org.slf4j.LoggerFactory.getLogger;
@@ -149,6 +151,29 @@ public class OrderManagementHandler {
 						.message("O corpo da requisição é inválido ou está malformado")
 						.fields(fields)
 						.build());
+	}
+
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<ErrorResponse> handleMethodArgumentTypeMismatch(
+			MethodArgumentTypeMismatchException exception) {
+
+		String fieldName = exception.getName();
+
+		String validationMessage =
+				invalidFormatRetrieveFields.buildValidationMessage(
+						exception.getRequiredType()
+				);
+
+		var fields = new HashMap<String, String>();
+
+		fields.put(fieldName, validationMessage);
+
+		return buildErrorResponse(
+				HttpStatus.BAD_REQUEST,
+				"invalid_request",
+				"Campos inválidos: " + fieldName,
+				fields
+		);
 	}
 
 	private ResponseEntity<ErrorResponse> buildErrorResponse(
