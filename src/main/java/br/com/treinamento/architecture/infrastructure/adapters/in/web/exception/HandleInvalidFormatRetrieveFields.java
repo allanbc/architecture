@@ -12,7 +12,7 @@ import tools.jackson.databind.exc.InvalidFormatException;
 @Component
 public class HandleInvalidFormatRetrieveFields {
 
-    private static final String DEFAULT_MESSAGE = "Valor inválido.";
+    private static final String DEFAULT_MESSAGE = "Invalid value.";
 
     public String returnFieldsHandleInvalid(
             InvalidFormatException exception,
@@ -64,12 +64,12 @@ public class HandleInvalidFormatRetrieveFields {
         }
 
         if (targetType.isEnum()) {
-            return DEFAULT_MESSAGE + " Valores válidos: "
+            return DEFAULT_MESSAGE + " Valid values: "
                     + Arrays.toString(targetType.getEnumConstants());
         }
 
         if (targetType == UUID.class) {
-            return DEFAULT_MESSAGE + " Esperado um UUID.";
+            return DEFAULT_MESSAGE + " Expected a UUID.";
         }
 
         if (targetType == Integer.class
@@ -81,7 +81,7 @@ public class HandleInvalidFormatRetrieveFields {
                 || targetType == Byte.class
                 || targetType == byte.class) {
 
-            return DEFAULT_MESSAGE + " Esperado um número inteiro.";
+            return DEFAULT_MESSAGE + " Expected an integer.";
         }
 
         if (targetType == BigDecimal.class
@@ -90,7 +90,7 @@ public class HandleInvalidFormatRetrieveFields {
                 || targetType == Float.class
                 || targetType == float.class) {
 
-            return DEFAULT_MESSAGE + " Esperado um número decimal.";
+            return DEFAULT_MESSAGE + " Expected a decimal number.";
         }
 
         return DEFAULT_MESSAGE;

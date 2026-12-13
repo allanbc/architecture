@@ -5,6 +5,6 @@ import java.util.Map;
 public class SkuEmptyException extends DomainException {
 
     public SkuEmptyException() {
-        super("SKU_EMPTY", "Sku cannot be empty", Map.of("sku", "Sku cannot be empty"));
+        super("sku_empty", "Sku cannot be empty", Map.of("sku", "Sku cannot be empty"));
     }
 }

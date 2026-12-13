@@ -41,7 +41,7 @@ class OrderManagementExceptionTest {
     @DisplayName("deve representar código e campos no toString")
     void shouldHaveDiagnosticString() {
         var exception = new QuantityInvalidException();
-        assertTrue(exception.toString().contains("QUANTITY_INVALID"));
+        assertTrue(exception.toString().contains("quantity_invalid"));
         assertTrue(exception.toString().contains("quantity"));
     }
 
@@ -50,15 +50,15 @@ class OrderManagementExceptionTest {
         public Stream<? extends Arguments> provideArguments(
                 ParameterDeclarations parameters, ExtensionContext context) {
             return Stream.of(
-                    Arguments.of(new OrderIdNullException(), "ORDER_ID_NULL", "Order id cannot be null", "orderId"),
-                    Arguments.of(new QuantityInvalidException(), "QUANTITY_INVALID", "Quantity must be greater than zero", "quantity"),
-                    Arguments.of(new QuantityNullException(), "QUANTITY_NULL", "Quantity cannot be null", "quantity"),
-                    Arguments.of(new SkuEmptyException(), "SKU_EMPTY", "Sku cannot be empty", "sku"),
-                    Arguments.of(new SkuNullException(), "SKU_NULL", "Sku cannot be null", "sku"),
-                    Arguments.of(new TotalPriceInvalidException(), "TOTAL_PRICE_INVALID", "Total price cannot be negative", "totalPrice"),
-                    Arguments.of(new TotalPriceNullException(), "TOTAL_PRICE_NULL", "Total price cannot be null", "totalPrice"),
-                    Arguments.of(new UnitPriceInvalidException(), "UNIT_PRICE_INVALID", "Unit price must be greater than zero", "unitPrice"),
-                    Arguments.of(new UnitPriceNullException(), "UNIT_PRICE_NULL", "Unit price cannot be null", "unitPrice"));
+                    Arguments.of(new OrderIdNullException(), "order_id_null", "Order id cannot be null", "orderId"),
+                    Arguments.of(new QuantityInvalidException(), "quantity_invalid", "Quantity must be greater than zero", "quantity"),
+                    Arguments.of(new QuantityNullException(), "quantity_null", "Quantity cannot be null", "quantity"),
+                    Arguments.of(new SkuEmptyException(), "sku_empty", "Sku cannot be empty", "sku"),
+                    Arguments.of(new SkuNullException(), "sku_null", "Sku cannot be null", "sku"),
+                    Arguments.of(new TotalPriceInvalidException(), "total_price_invalid", "Total price cannot be negative", "totalPrice"),
+                    Arguments.of(new TotalPriceNullException(), "total_price_null", "Total price cannot be null", "totalPrice"),
+                    Arguments.of(new UnitPriceInvalidException(), "unit_price_invalid", "Unit price must be greater than zero", "unitPrice"),
+                    Arguments.of(new UnitPriceNullException(), "unit_price_null", "Unit price cannot be null", "unitPrice"));
         }
     }
 }

@@ -48,7 +48,7 @@ class HandleInvalidFormatRetrieveFieldsTest {
         assertEquals("customerId", result);
 
         assertEquals(
-                Map.of("customerId", "Valor inválido. Esperado um UUID."),
+                Map.of("customerId", "Invalid value. Expected a UUID."),
                 fields
         );
     }
@@ -83,7 +83,7 @@ class HandleInvalidFormatRetrieveFieldsTest {
         assertEquals(
                 Map.of(
                         "items[0].quantity",
-                        "Valor inválido. Esperado um número inteiro."
+                        "Invalid value. Expected an integer."
                 ),
                 fields
         );
@@ -119,7 +119,7 @@ class HandleInvalidFormatRetrieveFieldsTest {
         assertEquals(
                 Map.of(
                         "items[0].unitPrice",
-                        "Valor inválido. Esperado um número decimal."
+                        "Invalid value. Expected a decimal number."
                 ),
                 fields
         );
@@ -148,7 +148,7 @@ class HandleInvalidFormatRetrieveFieldsTest {
         assertEquals(
                 Map.of(
                         "status",
-                        "Valor inválido. Valores válidos: [CREATED, CANCELLED]"
+                        "Invalid value. Valid values: [CREATED, CANCELLED]"
                 ),
                 fields
         );
@@ -168,7 +168,7 @@ class HandleInvalidFormatRetrieveFieldsTest {
 
         var result = handler.returnFieldsHandleInvalid(exception, fields);
 
-        assertEquals("Valor inválido.", result);
+        assertEquals("Invalid value.", result);
         assertTrue(fields.isEmpty());
     }
 }

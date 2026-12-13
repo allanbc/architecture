@@ -1,14 +1,18 @@
 package br.com.treinamento.architecture.integration;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.util.stream.Stream;
+import java.util.UUID;
 
 import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;
 import org.junit.jupiter.api.Order;
@@ -138,9 +142,20 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(payload))
                                 .andExpect(status().isBadRequest())
-                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type").value(
+                                                "urn:architecture:problem:invalid_request"))
+                                .andExpect(jsonPath("$.title").value("Invalid request"))
+                                .andExpect(jsonPath("$.status").value(400))
+                                .andExpect(jsonPath("$.detail").value(
+                                                startsWith("Invalid fields: ")))
+                                .andExpect(jsonPath("$.instance").value("/v1/orders"))
                                 .andExpect(jsonPath("$.errorCode").value("invalid_request"))
+                                .andExpect(jsonPath("$.fields").isMap())
                                 .andExpect(jsonPath("$['fields']['" + field + "']").exists())
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist())
                                 .andExpect(header().doesNotExist("Location"));
         }
 
@@ -245,9 +260,20 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(orderJsonWithSku(sku)))
                                 .andExpect(status().isBadRequest())
-                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type").value(
+                                                "urn:architecture:problem:invalid_request"))
+                                .andExpect(jsonPath("$.title").value("Invalid request"))
+                                .andExpect(jsonPath("$.status").value(400))
+                                .andExpect(jsonPath("$.detail")
+                                                .value("Invalid fields: items[0].sku"))
+                                .andExpect(jsonPath("$.instance").value("/v1/orders"))
                                 .andExpect(jsonPath("$.errorCode").value("invalid_request"))
+                                .andExpect(jsonPath("$.fields").isMap())
                                 .andExpect(jsonPath("$['fields']['items[0].sku']").exists())
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist())
                                 .andExpect(header().doesNotExist("Location"));
         }
 
@@ -263,12 +289,21 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
                                 "/v1/orders/{orderId}",
                                 "00000000-0000-0000-0000-000000000000"))
                                 .andExpect(status().isNotFound())
-                                .andExpect(jsonPath("$.httpStatusCode").value(404))
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type").value(
+                                                "urn:architecture:problem:order_not_found"))
+                                .andExpect(jsonPath("$.title").value("Order not found"))
+                                .andExpect(jsonPath("$.status").value(404))
+                                .andExpect(jsonPath("$.detail").value("Order not found"))
+                                .andExpect(jsonPath("$.instance").value(
+                                                "/v1/orders/00000000-0000-0000-0000-000000000000"))
                                 .andExpect(jsonPath("$.errorCode").value("order_not_found"))
-                                .andExpect(jsonPath("$.message").value("Order not found"))
                                 .andExpect(header().doesNotExist("Location"))
                                 .andExpect(jsonPath("$.fields").isMap())
-                                .andExpect(jsonPath("$.fields").isEmpty());
+                                .andExpect(jsonPath("$.fields").isEmpty())
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist());
         }
 
         private static String validOrderJson() {
@@ -317,12 +352,21 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(payload))
                                 .andExpect(status().isBadRequest())
-                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type").value(
+                                                "urn:architecture:problem:invalid_payload"))
+                                .andExpect(jsonPath("$.title").value("Invalid payload"))
+                                .andExpect(jsonPath("$.status").value(400))
+                                .andExpect(jsonPath("$.detail")
+                                                .value("Invalid payload: customerId"))
+                                .andExpect(jsonPath("$.instance").value("/v1/orders"))
                                 .andExpect(jsonPath("$.errorCode").value("invalid_payload"))
-                                .andExpect(jsonPath("$.message")
-                                                .value("Payload inválido: customerId"))
+                                .andExpect(jsonPath("$.fields").isMap())
                                 .andExpect(jsonPath("$.fields.customerId")
-                                                .value("Valor inválido. Esperado um UUID."))
+                                                .value("Invalid value. Expected a UUID."))
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist())
                                 .andExpect(header().doesNotExist("Location"));
         }
 
@@ -348,13 +392,22 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(payload))
                                 .andExpect(status().isBadRequest())
-                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type").value(
+                                                "urn:architecture:problem:invalid_payload"))
+                                .andExpect(jsonPath("$.title").value("Invalid payload"))
+                                .andExpect(jsonPath("$.status").value(400))
+                                .andExpect(jsonPath("$.detail")
+                                                .value("Invalid payload: items[0].quantity"))
+                                .andExpect(jsonPath("$.instance").value("/v1/orders"))
                                 .andExpect(jsonPath("$.errorCode").value("invalid_payload"))
-                                .andExpect(jsonPath("$.message")
-                                                .value("Payload inválido: items[0].quantity"))
+                                .andExpect(jsonPath("$.fields").isMap())
                                 .andExpect(jsonPath("$.fields['items[0].quantity']")
-                                                .value("Valor inválido. Esperado um número inteiro."))
+                                                .value("Invalid value. Expected an integer."))
                                 .andExpect(jsonPath("$.fields.length()").value(1))
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist())
                                 .andExpect(header().doesNotExist("Location"));
         }
 
@@ -380,13 +433,22 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(payload))
                                 .andExpect(status().isBadRequest())
-                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type").value(
+                                                "urn:architecture:problem:invalid_payload"))
+                                .andExpect(jsonPath("$.title").value("Invalid payload"))
+                                .andExpect(jsonPath("$.status").value(400))
+                                .andExpect(jsonPath("$.detail")
+                                                .value("Invalid payload: items[0].unitPrice"))
+                                .andExpect(jsonPath("$.instance").value("/v1/orders"))
                                 .andExpect(jsonPath("$.errorCode").value("invalid_payload"))
-                                .andExpect(jsonPath("$.message")
-                                                .value("Payload inválido: items[0].unitPrice"))
+                                .andExpect(jsonPath("$.fields").isMap())
                                 .andExpect(jsonPath("$.fields['items[0].unitPrice']")
-                                                .value("Valor inválido. Esperado um número decimal."))
+                                                .value("Invalid value. Expected a decimal number."))
                                 .andExpect(jsonPath("$.fields.length()").value(1))
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist())
                                 .andExpect(header().doesNotExist("Location"));
         }
 
@@ -404,11 +466,20 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(payload))
                                 .andExpect(status().isBadRequest())
-                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type").value(
+                                                "urn:architecture:problem:invalid_payload"))
+                                .andExpect(jsonPath("$.title").value("Invalid payload"))
+                                .andExpect(jsonPath("$.status").value(400))
+                                .andExpect(jsonPath("$.detail").value(
+                                                "The request body is invalid or malformed."))
+                                .andExpect(jsonPath("$.instance").value("/v1/orders"))
                                 .andExpect(jsonPath("$.errorCode").value("invalid_payload"))
-                                .andExpect(jsonPath("$.message")
-                                                .value("O corpo da requisição é inválido ou está malformado"))
+                                .andExpect(jsonPath("$.fields").isMap())
                                 .andExpect(jsonPath("$.fields").isEmpty())
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist())
                                 .andExpect(header().doesNotExist("Location"));
         }
 
@@ -419,13 +490,325 @@ class OrderApiIntegrationTest extends SpringPostgresIntegrationTest {
                 mockMvc.perform(get("/v1/orders/{orderId}", "invalid-uuid")
                                 .accept(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isBadRequest())
-                                .andExpect(jsonPath("$.httpStatusCode").value(400))
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type").value(
+                                                "urn:architecture:problem:invalid_request"))
+                                .andExpect(jsonPath("$.title").value("Invalid request"))
+                                .andExpect(jsonPath("$.status").value(400))
+                                .andExpect(jsonPath("$.detail").value("Invalid fields: id"))
+                                .andExpect(jsonPath("$.instance").value(
+                                                "/v1/orders/invalid-uuid"))
                                 .andExpect(jsonPath("$.errorCode").value("invalid_request"))
-                                .andExpect(jsonPath("$.message")
-                                        .value("Campos inválidos: id"))
+                                .andExpect(jsonPath("$.fields").isMap())
                                 .andExpect(jsonPath("$.fields.id")
-                                        .value("Valor inválido. Esperado um UUID."))
+                                                .value("Invalid value. Expected a UUID."))
                                 .andExpect(jsonPath("$.fields.length()").value(1))
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist())
+                                .andExpect(header().doesNotExist("Location"));
+        }
+
+        @Test
+        @Order(12)
+        void shouldReturnProblemDetailForInvalidOrderId() throws Exception {
+
+                mockMvc.perform(
+                                get("/v1/orders/{orderId}", "invalid-uuid")
+                                                .accept(MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type")
+                                                .value("urn:architecture:problem:invalid_request"))
+                                .andExpect(jsonPath("$.title")
+                                                .value("Invalid request"))
+                                .andExpect(jsonPath("$.status").value(400))
+                                .andExpect(jsonPath("$.detail")
+                                                .value("Invalid fields: id"))
+                                .andExpect(jsonPath("$.instance")
+                                                .value("/v1/orders/invalid-uuid"))
+                                .andExpect(jsonPath("$.errorCode")
+                                                .value("invalid_request"))
+                                .andExpect(jsonPath("$.fields.id")
+                                                .value("Invalid value. Expected a UUID."))
+                                .andExpect(jsonPath("$.fields.length()").value(1))
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist())
+                                .andExpect(header().doesNotExist("Location"));
+        }
+
+        @Test
+        @Order(13)
+        void shouldReturnProblemDetailWhenOrderDoesNotExist() throws Exception {
+
+                UUID orderId = UUID.fromString(
+                                "00000000-0000-0000-0000-000000000000");
+
+                mockMvc.perform(
+                                get("/v1/orders/{orderId}", orderId)
+                                                .accept(MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(status().isNotFound())
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type")
+                                                .value("urn:architecture:problem:order_not_found"))
+                                .andExpect(jsonPath("$.title")
+                                                .value("Order not found"))
+                                .andExpect(jsonPath("$.status").value(404))
+                                .andExpect(jsonPath("$.detail")
+                                                .value("Order not found"))
+                                .andExpect(jsonPath("$.instance")
+                                                .value("/v1/orders/" + orderId))
+                                .andExpect(jsonPath("$.errorCode")
+                                                .value("order_not_found"))
+                                .andExpect(jsonPath("$.fields").isMap())
+                                .andExpect(jsonPath("$.fields").isEmpty())
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist())
+                                .andExpect(header().doesNotExist("Location"));
+        }
+
+        @Test
+        @Order(14)
+        void shouldDiscoverFrameworkAndSecurityErrorResponses() throws Exception {
+
+                var requests = java.util.Map.of(
+                                "FW-001", get("/v1/orders/invalid-uuid")
+                                                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                                                .anonymous())
+                                                .accept(MediaType.APPLICATION_JSON),
+
+                                "FW-002", post("/v1/orders")
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .content("{}"),
+
+                                "FW-003", put("/v1/orders")
+                                                .with(csrf())
+                                                .accept(MediaType.APPLICATION_JSON),
+
+                                "FW-004", post("/v1/orders")
+                                                .with(csrf())
+                                                .contentType(MediaType.TEXT_PLAIN)
+                                                .content("invalid payload"),
+
+                                "FW-005", get("/v1/orders/invalid-uuid")
+                                                .accept(MediaType.APPLICATION_XML),
+
+                                "FW-006", get("/v1/non-existent-resource")
+                                                .accept(MediaType.APPLICATION_JSON));
+
+                for (var scenario : new java.util.TreeMap<>(requests).entrySet()) {
+
+                        var result = mockMvc.perform(scenario.getValue())
+                                        .andReturn();
+
+                        var response = result.getResponse();
+                        var exception = result.getResolvedException();
+
+                        System.out.printf(
+                                        "%s | status=%d | contentType=%s | exception=%s | body=%s%n",
+                                        scenario.getKey(),
+                                        response.getStatus(),
+                                        response.getContentType(),
+                                        exception == null
+                                                        ? "none"
+                                                        : exception.getClass().getName(),
+                                        response.getContentAsString());
+                }
+        }
+
+        @Test
+        @Order(15)
+        void shouldDiscoverNotAcceptableResponse() throws Exception {
+
+                String payload = """
+                                {
+                                    "customerId": "c5fcea46-0561-4bed-be66-cc6241047a0b",
+                                    "items": [
+                                        {
+                                            "sku": "FW-005-SKU",
+                                            "quantity": 2,
+                                            "unitPrice": 25.50
+                                        }
+                                    ]
+                                }
+                                """;
+
+                var creationResult = mockMvc.perform(
+                                post("/v1/orders")
+                                                .with(csrf())
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .accept(MediaType.APPLICATION_JSON)
+                                                .content(payload))
+                                .andExpect(status().isCreated())
+                                .andExpect(header().exists("Location"))
+                                .andReturn();
+
+                String location = creationResult
+                                .getResponse()
+                                .getHeader("Location");
+
+                var result = mockMvc.perform(
+                                get(java.net.URI.create(location))
+                                                .accept(MediaType.parseMediaType(
+                                                                "application/x-unsupported")))
+                                .andReturn();
+
+                var response = result.getResponse();
+                var exception = result.getResolvedException();
+
+                System.out.printf(
+                                "FW-005-REVALIDATION | status=%d | contentType=%s | exception=%s | body=%s%n",
+                                response.getStatus(),
+                                response.getContentType(),
+                                exception == null
+                                                ? "none"
+                                                : exception.getClass().getName(),
+                                response.getContentAsString());
+
+                org.junit.jupiter.api.Assertions.assertEquals(
+                                406,
+                                response.getStatus());
+        }
+
+        @Test
+        @Order(16)
+        void shouldReturnProblemDetailForUnknownResource() throws Exception {
+
+                mockMvc.perform(
+                                get("/v1/non-existent-resource")
+                                                .accept(MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(status().isNotFound())
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type").value(
+                                                "urn:architecture:problem:resource_not_found"))
+                                .andExpect(jsonPath("$.title").value("Resource not found"))
+                                .andExpect(jsonPath("$.status").value(404))
+                                .andExpect(jsonPath("$.detail").value(
+                                                "The requested resource was not found."))
+                                .andExpect(jsonPath("$.instance").value(
+                                                "/v1/non-existent-resource"))
+                                .andExpect(jsonPath("$.errorCode").value(
+                                                "resource_not_found"))
+                                .andExpect(jsonPath("$.fields").isMap())
+                                .andExpect(jsonPath("$.fields").isEmpty())
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist())
+                                .andExpect(header().doesNotExist("Location"));
+        }
+
+        @Test
+        @Order(17)
+        void shouldReturnProblemDetailForUnsupportedMethod() throws Exception {
+
+                mockMvc.perform(
+                                put("/v1/orders")
+                                                .with(csrf())
+                                                .accept(MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(status().isMethodNotAllowed())
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type").value(
+                                                "urn:architecture:problem:method_not_allowed"))
+                                .andExpect(jsonPath("$.title").value("Method not allowed"))
+                                .andExpect(jsonPath("$.status").value(405))
+                                .andExpect(jsonPath("$.detail").value(
+                                                "The HTTP method is not supported for this resource."))
+                                .andExpect(jsonPath("$.instance").value("/v1/orders"))
+                                .andExpect(jsonPath("$.errorCode").value(
+                                                "method_not_allowed"))
+                                .andExpect(jsonPath("$.fields").isMap())
+                                .andExpect(jsonPath("$.fields").isEmpty())
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist())
+                                .andExpect(header().exists("Allow"))
+                                .andExpect(header().doesNotExist("Location"));
+        }
+
+        @Test
+        @Order(18)
+        void shouldReturnProblemDetailForNotAcceptableMediaType() throws Exception {
+
+                String payload = """
+                                {
+                                    "customerId": "c5fcea46-0561-4bed-be66-cc6241047a0b",
+                                    "items": [
+                                        {
+                                            "sku": "RED-FW-406",
+                                            "quantity": 2,
+                                            "unitPrice": 25.50
+                                        }
+                                    ]
+                                }
+                                """;
+
+                var creationResult = mockMvc.perform(
+                                post("/v1/orders")
+                                                .with(csrf())
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .accept(MediaType.APPLICATION_JSON)
+                                                .content(payload))
+                                .andExpect(status().isCreated())
+                                .andExpect(header().exists("Location"))
+                                .andReturn();
+
+                String location = creationResult
+                                .getResponse()
+                                .getHeader("Location");
+
+                String requestPath = java.net.URI.create(location).getPath();
+
+                mockMvc.perform(
+                                get(requestPath)
+                                                .accept(MediaType.parseMediaType(
+                                                                "application/x-unsupported")))
+                                .andExpect(status().isNotAcceptable())
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type").value(
+                                                "urn:architecture:problem:not_acceptable"))
+                                .andExpect(jsonPath("$.title").value("Not acceptable"))
+                                .andExpect(jsonPath("$.status").value(406))
+                                .andExpect(jsonPath("$.detail").value(
+                                                "The requested response media type is not supported."))
+                                .andExpect(jsonPath("$.instance").value(requestPath))
+                                .andExpect(jsonPath("$.errorCode").value("not_acceptable"))
+                                .andExpect(jsonPath("$.fields").isMap())
+                                .andExpect(jsonPath("$.fields").isEmpty())
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist())
+                                .andExpect(header().doesNotExist("Location"));
+        }
+
+        @Test
+        @Order(19)
+        void shouldReturnProblemDetailForUnsupportedContentType() throws Exception {
+
+                mockMvc.perform(
+                                post("/v1/orders")
+                                                .with(csrf())
+                                                .contentType(MediaType.TEXT_PLAIN)
+                                                .accept(MediaType.APPLICATION_PROBLEM_JSON)
+                                                .content("invalid payload"))
+                                .andExpect(status().isUnsupportedMediaType())
+                                .andExpect(content().contentTypeCompatibleWith(
+                                                MediaType.APPLICATION_PROBLEM_JSON))
+                                .andExpect(jsonPath("$.type").value(
+                                                "urn:architecture:problem:unsupported_media_type"))
+                                .andExpect(jsonPath("$.title").value(
+                                                "Unsupported media type"))
+                                .andExpect(jsonPath("$.status").value(415))
+                                .andExpect(jsonPath("$.detail").value(
+                                                "The request content type is not supported."))
+                                .andExpect(jsonPath("$.instance").value("/v1/orders"))
+                                .andExpect(jsonPath("$.errorCode").value(
+                                                "unsupported_media_type"))
+                                .andExpect(jsonPath("$.fields").isMap())
+                                .andExpect(jsonPath("$.fields").isEmpty())
+                                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                                .andExpect(jsonPath("$.message").doesNotExist())
                                 .andExpect(header().doesNotExist("Location"));
         }
 }

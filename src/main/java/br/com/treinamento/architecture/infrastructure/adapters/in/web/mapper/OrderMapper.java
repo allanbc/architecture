@@ -50,6 +50,6 @@ public interface OrderMapper {
 
         return items.stream()
                 .map(item -> item.unitPrice().multiply(BigDecimal.valueOf(item.quantity())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+            .reduce(BigDecimal.ZERO, (total, itemTotal) -> total.add(itemTotal));
     }
 }

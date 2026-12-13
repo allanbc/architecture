@@ -5,6 +5,6 @@ import java.util.Map;
 public class OrderIdNullException extends DomainException {
 
     public OrderIdNullException() {
-        super("ORDER_ID_NULL", "Order id cannot be null", Map.of("orderId", "Order id cannot be null"));
+        super("order_id_null", "Order id cannot be null", Map.of("orderId", "Order id cannot be null"));
     }
 }

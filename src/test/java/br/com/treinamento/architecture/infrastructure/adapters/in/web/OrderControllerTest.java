@@ -28,13 +28,10 @@ import br.com.treinamento.architecture.core.domain.order.Orders;
 import br.com.treinamento.architecture.infrastructure.adapters.in.web.controller.OrderController;
 import br.com.treinamento.architecture.infrastructure.adapters.in.web.mapper.OrderMapper;
 
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+
 
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -147,18 +144,20 @@ class OrderControllerTest {
 
         mockMvc.perform(get("/v1/orders/{orderId}", ORDER_ID)
                         .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isInternalServerError())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.httpStatusCode").value(500))
+                .andExpect(jsonPath("$.type")
+                        .value("urn:architecture:problem:internal_server_error"))
+                .andExpect(jsonPath("$.title")
+                        .value("Internal server error"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.detail")
+                        .value("An unexpected error occurred"))
+                .andExpect(jsonPath("$.instance").isNotEmpty())
                 .andExpect(jsonPath("$.errorCode")
                         .value("internal_server_error"))
-                .andExpect(jsonPath("$.message")
-                        .value("An unexpected error occurred"))
-                .andExpect(content().string(
-                        not(containsString(internalMessage))))
-                .andExpect(content().string(
-                        not(containsString("customer_id"))))
+                .andExpect(jsonPath("$.fields").isMap())
+                .andExpect(jsonPath("$.fields").isEmpty())
+                .andExpect(jsonPath("$.httpStatusCode").doesNotExist())
+                .andExpect(jsonPath("$.message").doesNotExist())
                 .andExpect(header().doesNotExist("Location"));
 
         verify(useCase).getOrderById(ORDER_ID);

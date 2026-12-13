@@ -5,6 +5,6 @@ import java.util.Map;
 public class UnitPriceNullException extends DomainException {
 
     public UnitPriceNullException() {
-        super("UNIT_PRICE_NULL", "Unit price cannot be null", Map.of("unitPrice", "Unit price cannot be null"));
+        super("unit_price_null", "Unit price cannot be null", Map.of("unitPrice", "Unit price cannot be null"));
     }
 }

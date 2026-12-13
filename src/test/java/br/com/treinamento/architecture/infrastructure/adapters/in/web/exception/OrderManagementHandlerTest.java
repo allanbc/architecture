@@ -3,8 +3,9 @@ package br.com.treinamento.architecture.infrastructure.adapters.in.web.exception
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 import org.slf4j.LoggerFactory;
 
@@ -38,33 +40,50 @@ class OrderManagementHandlerTest {
                 new HandleValidationRetrieveFields(), new HandleInvalidFormatRetrieveFields());
     }
 
+    private MockHttpServletRequest createRequest(String requestUri) {
+        var request = new MockHttpServletRequest();
+        request.setRequestURI(requestUri);
+        return request;
+    }
+
     @Test
     @Order(1)
     @DisplayName("deve converter exceção de domínio em resposta 400")
     void shouldHandleDomainException() {
-        var response = handler.handleDomainException(new SkuEmptyException());
+        var request = createRequest("/orders");
+        request.setQueryString("page=2");
+        var response = handler.handleDomainException(new SkuEmptyException(), request);
         var body = response.getBody();
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-        assertEquals(MediaType.APPLICATION_JSON, response.getHeaders().getContentType());
-        assertEquals(400, body.httpStatusCode());
-        assertEquals("SKU_EMPTY", body.errorCode());
-        assertEquals("Sku cannot be empty", body.message());
-        assertEquals("Sku cannot be empty", body.fields().get("sku"));
+        assertEquals(MediaType.APPLICATION_PROBLEM_JSON, response.getHeaders().getContentType());
+        assertEquals(400, body.getStatus());
+        assertEquals("urn:architecture:problem:sku_empty", body.getType().toString());
+        assertEquals("Domain validation failed", body.getTitle());
+        assertEquals("Sku cannot be empty", body.getDetail());
+        assertEquals("/orders", body.getInstance().toString());
+        assertEquals("sku_empty", body.getProperties().get("errorCode"));
+        assertEquals(Map.of("sku", "Sku cannot be empty"), body.getProperties().get("fields"));
     }
 
     @Test
     @Order(2)
     @DisplayName("deve converter RuntimeException em resposta 500")
     void shouldHandleUnexpectedException() {
-        var response = handler.handleRuntimeException(new RuntimeException("An unexpected error occurred"));
+        var response = handler.handleRuntimeException(
+                new RuntimeException("An unexpected error occurred"),
+                createRequest("/orders"));
         var body = response.getBody();
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
-        assertEquals(500, body.httpStatusCode());
-        assertEquals("internal_server_error", body.errorCode());
-        assertEquals("An unexpected error occurred", body.message());
-        assertNull(body.fields());
+        assertEquals(MediaType.APPLICATION_PROBLEM_JSON, response.getHeaders().getContentType());
+        assertEquals(500, body.getStatus());
+        assertEquals("urn:architecture:problem:internal_server_error", body.getType().toString());
+        assertEquals("Internal server error", body.getTitle());
+        assertEquals("An unexpected error occurred", body.getDetail());
+        assertEquals("/orders", body.getInstance().toString());
+        assertEquals("internal_server_error", body.getProperties().get("errorCode"));
+        assertEquals(Map.of(), body.getProperties().get("fields"));
     }
 
     @Test
@@ -73,17 +92,20 @@ class OrderManagementHandlerTest {
     void shouldHandleOrderNotFoundException() {
 
         var response = handler.handleOrderNotFoundException(
-                new OrderNotFoundException());
+                new OrderNotFoundException(), createRequest("/orders/42"));
 
         var body = response.getBody();
 
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-        assertEquals(MediaType.APPLICATION_JSON,
+        assertEquals(MediaType.APPLICATION_PROBLEM_JSON,
                 response.getHeaders().getContentType());
-        assertEquals(404, body.httpStatusCode());
-        assertEquals("order_not_found", body.errorCode());
-        assertEquals("Order not found", body.message());
-        assertTrue(body.fields().isEmpty());
+        assertEquals(404, body.getStatus());
+        assertEquals("urn:architecture:problem:order_not_found", body.getType().toString());
+        assertEquals("Order not found", body.getTitle());
+        assertEquals("Order not found", body.getDetail());
+        assertEquals("/orders/42", body.getInstance().toString());
+        assertEquals("order_not_found", body.getProperties().get("errorCode"));
+        assertEquals(Map.of(), body.getProperties().get("fields"));
     }
 
     @Test
@@ -96,23 +118,26 @@ class OrderManagementHandlerTest {
 
         var exception = new RuntimeException(internalMessage);
 
-        var response = handler.handleRuntimeException(exception);
+        var response = handler.handleRuntimeException(
+                exception, createRequest("/orders"));
 
         var body = response.getBody();
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR,
                 response.getStatusCode());
 
-        assertEquals(MediaType.APPLICATION_JSON,
+        assertEquals(MediaType.APPLICATION_PROBLEM_JSON,
                 response.getHeaders().getContentType());
 
         assertNotNull(body);
-        assertEquals(500, body.httpStatusCode());
-        assertEquals("internal_server_error", body.errorCode());
+        assertEquals(500, body.getStatus());
+        assertEquals("urn:architecture:problem:internal_server_error", body.getType().toString());
+        assertEquals("Internal server error", body.getTitle());
+        assertEquals("internal_server_error", body.getProperties().get("errorCode"));
 
-        assertEquals("An unexpected error occurred", body.message());
+        assertEquals("An unexpected error occurred", body.getDetail());
 
-        assertFalse(body.message().contains(internalMessage));
+        assertFalse(body.getDetail().contains(internalMessage));
     }
 
     @Test
@@ -132,7 +157,7 @@ class OrderManagementHandlerTest {
             var exception = new RuntimeException(
                     "Simulated internal database error");
 
-            handler.handleRuntimeException(exception);
+            handler.handleRuntimeException(exception, createRequest("/orders"));
 
             assertEquals(1, appender.list.size());
 

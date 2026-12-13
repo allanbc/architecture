@@ -5,6 +5,6 @@ import java.util.Map;
 public class SkuNullException extends DomainException {
 
     public SkuNullException() {
-        super("SKU_NULL", "Sku cannot be null", Map.of("sku", "Sku cannot be null"));
+        super("sku_null", "Sku cannot be null", Map.of("sku", "Sku cannot be null"));
     }
 }

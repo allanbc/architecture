@@ -5,6 +5,6 @@ import java.util.Map;
 public class TotalPriceNullException extends DomainException {
 
     public TotalPriceNullException() {
-        super("TOTAL_PRICE_NULL", "Total price cannot be null", Map.of("totalPrice", "Total price cannot be null"));
+        super("total_price_null", "Total price cannot be null", Map.of("totalPrice", "Total price cannot be null"));
     }
 }

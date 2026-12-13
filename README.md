@@ -247,6 +247,210 @@ Exemplo:
 curl http://localhost:8080/v1/orders/4ae6a669-6144-4c2a-8148-bf8b8ee77df7
 ```
 
+### Contrato de erros — RFC 9457
+
+A API usa o `ProblemDetail` nativo do Spring para representar erros HTTP em respostas com o media type `application/problem+json`. Este contrato é aplicado aos erros abrangidos pela camada Spring MVC e pelo `OrderManagementHandler`.
+
+No perfil de erros adotado pela API, as seguintes propriedades são obrigatórias:
+
+| Propriedade | Finalidade |
+| --- | --- |
+| `type` | Identificador do tipo de problema |
+| `title` | Título resumido do problema |
+| `status` | Código de status HTTP |
+| `detail` | Descrição específica da ocorrência |
+| `instance` | Caminho associado à ocorrência |
+| `errorCode` | Código estável de erro da aplicação |
+| `fields` | Mapeamento de campos e respectivas mensagens |
+
+A obrigatoriedade das sete propriedades é uma decisão do perfil adotado neste projeto, não uma exigência universal da RFC 9457.
+
+- `errorCode` usa a convenção `lower_snake_case`.
+- `type` usa a convenção `urn:architecture:problem:{errorCode}`.
+- `title`, `detail` e as mensagens de `fields` são mantidos em inglês.
+- `errorCode` segue a convenção `lower_snake_case`.
+- `instance` representa o caminho da requisição sem query string.
+- `status` reproduz o mesmo código HTTP da resposta.
+- `fields` é sempre um objeto, inclusive quando não existem erros associados a campos; nesse caso, seu valor é `{}`.
+
+Exemplo aprovado para um campo obrigatório ausente:
+
+```json
+{
+  "type": "urn:architecture:problem:invalid_request",
+  "title": "Invalid request",
+  "status": 400,
+  "detail": "Invalid fields: customerId",
+  "instance": "/v1/orders",
+  "errorCode": "invalid_request",
+  "fields": {
+    "customerId": "Customer ID is required"
+  }
+}
+```
+
+Exemplo disponível em `OpenApiExamples` para um erro sem campos associados:
+
+```json
+{
+  "type": "urn:architecture:problem:internal_server_error",
+  "title": "Internal server error",
+  "status": 500,
+  "detail": "An unexpected error occurred",
+  "instance": "/v1/orders",
+  "errorCode": "internal_server_error",
+  "fields": {}
+}
+```
+
+#### Códigos de erro
+
+Os 17 códigos abaixo correspondem às exceções e aos tratamentos implementados no código-fonte.
+
+**Erros de negócio**
+
+| Error code | HTTP status | Condição |
+| --- | ---: | --- |
+| `order_id_null` | 400 | O identificador do pedido é nulo |
+| `quantity_invalid` | 400 | A quantidade não é maior que zero |
+| `quantity_null` | 400 | A quantidade é nula |
+| `sku_empty` | 400 | O SKU é uma string vazia ou contém apenas espaços em branco |
+| `sku_null` | 400 | O SKU é nulo |
+| `total_price_invalid` | 400 | O preço total é negativo |
+| `total_price_null` | 400 | O preço total é nulo |
+| `unit_price_invalid` | 400 | O preço unitário é zero ou negativo |
+| `unit_price_null` | 400 | O preço unitário é nulo |
+| `order_not_found` | 404 | O pedido solicitado não foi encontrado |
+
+**Erros de validação e processamento HTTP**
+
+| Error code | HTTP status | Condição |
+| --- | ---: | --- |
+| `invalid_request` | 400 | Falha de validação Bean Validation, UUID ou outro parâmetro inválido |
+| `invalid_payload` | 400 | JSON inválido, malformado ou incompatível com o formato esperado |
+
+**Erros internos e respostas transversais**
+
+| Error code | HTTP status | Condição |
+| --- | ---: | --- |
+| `resource_not_found` | 404 | Um recurso solicitado não existe |
+| `method_not_allowed` | 405 | O recurso existe, mas não aceita o método HTTP solicitado |
+| `not_acceptable` | 406 | Nenhum dos media types aceitáveis pelo `Accept` é suportado pela resposta |
+| `unsupported_media_type` | 415 | O `Content-Type` da requisição não é suportado |
+| `internal_server_error` | 500 | Ocorreu uma falha inesperada |
+
+As descrições acima seguem diretamente estas validações:
+
+- Em `OrderValidation.validateUnitPrice` e `OrderItem.updateUnitPrice`, `unitPrice.signum() <= 0` produz `UnitPriceInvalidException`; portanto, o código `unit_price_invalid` cobre zero e valores negativos.
+- Em `OrderValidation.validateSku` e `OrderItem.updateSku`, `sku.isBlank()` produz `SkuEmptyException`; portanto, `sku_empty` cobre `""` e strings compostas apenas por espaços em branco.
+- Em `OrderItem.updateTotalPrice`, `totalPrice.signum() < 0` produz `TotalPriceInvalidException`; zero não é considerado inválido pelo predicado. O preço total negativo é descrito como `total_price_invalid`.
+
+Os erros transversais são destaque especial:
+
+- `resource_not_found` — HTTP 404;
+- `method_not_allowed` — HTTP 405;
+- `not_acceptable` — HTTP 406;
+- `unsupported_media_type` — HTTP 415.
+
+A resposta HTTP 405 preserva o header `Allow`, que é obrigatório no componente reutilizável do contrato e informa os métodos suportados pelo recurso. A resposta HTTP 415 preserva o header `Accept` como informativo e opcional, indicando os media types suportados para o conteúdo da requisição.
+
+Os erros transversais `resource_not_found` e `method_not_allowed` são documentados globalmente no OpenAPI por componentes reutilizáveis. Não são criadas operações HTTP ou paths fictícios para representá-los.
+
+Mesmo quando o header `Accept` não permite `application/problem+json`, a API deve retornar esse media type para HTTP 406. Isso mantém o contrato de erro estruturado do projeto.
+
+Erros de autenticação e autorização não foram padronizados pela ADP-010.
+
+### Breaking changes e migração
+
+#### A. Mudanças efetivas no contrato de erros
+
+| AS-IS | TO-BE |
+| --- | --- |
+| Modelo proprietário `ErrorResponse` | `ProblemDetail` nativo do Spring |
+| Campo `httpStatusCode` | Campo `status` |
+| Campo `message` | Campo `detail` |
+| Respostas de erro em `application/json` | Respostas de erro abrangidas em `application/problem+json` |
+| Códigos anteriores em nomes proprietários ou inconsistentes | `errorCode` em `lower_snake_case` |
+| Mensagens e títulos em português ou misturados | Mensagens em inglês |
+| `fields` conforme o modelo anterior | `fields` garantido como objeto, inclusive vazio |
+| Sem propriedades `type`, `title` e `instance` no modelo legado | Inclusão de `type`, `title` e `instance` |
+
+Exemplo AS-IS comprovado no commit legado `da45e366dbbd866ec0d3b90fdb1623f3d0209826`, para uma requisição sem `customerId`:
+
+```json
+{
+  "httpStatusCode": 400,
+  "errorCode": "invalid_request",
+  "message": "Campos inválidos: customerId",
+  "fields": {
+    "customerId": "Customer ID is required"
+  }
+}
+```
+
+O modelo legado `ErrorResponse` tinha `httpStatusCode`, `errorCode`, `message` e `fields`, e todas as respostas de validação eram construídas com HTTP 400 e media type `application/json`. O DTO legado declara `@NotNull(message = "Customer ID is required")` em `RequestOrder.customerId`; `HandleValidationRetrieveFields.returnFieldsHandleValidation` copia esse texto do `BindingResult` para `fields.customerId`. A implementação legada de `handleValidationException` define `httpStatusCode` como `400`, `errorCode` como `"invalid_request"`, `message` como `"Campos inválidos: " + fieldsMessage` e `fields` com o campo ausente.
+
+O teste legado parametrizado confirma o cenário sem `customerId`, o status HTTP 400, `errorCode` igual a `"invalid_request"` e a presença de `fields.customerId`. Ele não afirma separadamente o texto completo de `message`, mas esse texto é integralmente determinado pelo handler acima. O media type `application/json` também é determinado diretamente pela implementação legada.
+
+O cenário já usava `invalid_request` em `lower_snake_case`. Portanto, a migração padronizou os demais códigos de erro para essa convenção, mas não alterou necessariamente todos os valores já existentes.
+
+Equivalente RFC 9457 aprovado:
+
+```json
+{
+  "type": "urn:architecture:problem:invalid_request",
+  "title": "Invalid request",
+  "status": 400,
+  "detail": "Invalid fields: customerId",
+  "instance": "/v1/orders",
+  "errorCode": "invalid_request",
+  "fields": {
+    "customerId": "Customer ID is required"
+  }
+}
+```
+
+Não foi mantido um contrato legado paralelo para as respostas de erro migradas.
+
+#### B. Correções na documentação OpenAPI
+
+As seguintes correções não alteram as respostas funcionais que já existiam quando o comportamento correspondente já estava implementado; podem, entretanto, impactar clientes gerados automaticamente:
+
+- POST `/v1/orders`: resposta de sucesso corrigida de HTTP 200 para 201.
+- Media type das respostas de sucesso corrigido de `*/*` para `application/json`.
+- Header `Location` documentado como obrigatório no POST 201, com formato URI.
+- `minLength` de SKU corrigido de 0 para 1.
+- Inclusão do pattern `\S` para SKU.
+- `minimum` de `quantity` corrigido de 0 para 1.
+- Erros HTTP aplicáveis documentados explicitamente.
+- Schema compartilhado `ProblemDetail` incluído em `components.schemas`.
+- Exemplos reutilizáveis incluídos para requests, responses e headers.
+
+Essas melhorias são correções de documentação e podem exigir adaptação em geração de clientes ou contratos derivados. Não substituem nem devem ser classificadas como mudanças funcionais em todos os casos.
+
+#### Migração para consumidores
+
+Consumidores da API devem:
+
+1. Atualizar a desserialização das respostas de erro.
+2. Substituir referências a `httpStatusCode` por `status`.
+3. Substituir referências a `message` por `detail`.
+4. Reconhecer `application/problem+json`.
+5. Atualizar comparações de `errorCode` para `lower_snake_case`.
+6. Evitar decisões de negócio baseadas no texto de `title` ou `detail`.
+7. Tratar `fields` como objeto, inclusive quando vazio.
+8. Regenerar clientes baseados no OpenAPI, quando aplicável.
+9. Revisar os testes de integração dos consumidores.
+
+Esta orientação não pressupõe que consumidores externos tenham sido identificados ou validados.
+
+#### Limites da modernização
+
+- A padronização contempla os erros abrangidos pela camada Spring MVC e pelo tratamento de exceções implementado.
+- A padronização de erros de autenticação e autorização não faz parte desta entrega.
+- As regras de negócio, persistência e identidade dos pedidos não foram alteradas pela ADP-010.
+- Os exemplos OpenAPI são ilustrativos e não representam garantia de resolução dos problemas de identidade e associação ADP-004 e DOM-013.
+
 ## Testes unitários
 
 Execute toda a suíte:
